@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bingo 2 Jugadores</title>
+<style>
+body{font-family:Arial;background:#fff3cd;margin:0;text-align:center}
+header{background:#e91e63;color:white;padding:20px 10px}
+.boton{background:#e91e63;color:white;border:none;padding:13px;border-radius:12px;font-size:16px;margin:6px;width:90%;max-width:350px;cursor:pointer}
+.boton2{background:#2196f3;color:white;border:none;padding:12px;border-radius:10px;font-size:16px;margin:5px;cursor:pointer}
+.botonActivo{background:#111 !important}
+section{background:white;margin:12px;padding:18px;border-radius:15px;box-shadow:0 0 10px #ccc}
+#carton{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:350px;margin:12px auto}
+.casilla{background:#f8f8f8;border:2px solid #ccc;padding:13px 0;border-radius:10px;font-size:18px;font-weight:bold;cursor:pointer}
+.marcado1{background:#e91e63 !important;color:white;border-color:#e91e63}
+.marcado2{background:#2196f3 !important;color:white;border-color:#2196f3}
+.gratis{background:#ffe082}
+#bola{font-size:45px;font-weight:bold;color:#e91e63}
+.marcador{display:flex;justify-content:space-around;font-weight:bold;font-size:17px}
+</style>
+</head>
+<body>
+<header>
+<h1>🎱 BINGO 2 JUGADORES</h1>
+<p>Toca tu nombre para jugar en tu cartón</p>
+<div class="marcador">
+<span>👧 J1: <span id="m1">0</span> 🪙</span>
+<span>👦 J2: <span id="m2">0</span> 🪙</span>
+</div>
+</header>
+<section>
+<button class="boton2" id="btn1" onclick="cambiarJugador(1)">JUGADOR 1 - ROSADO</button>
+<button class="boton2" id="btn2" onclick="cambiarJugador(2)">JUGADOR 2 - AZUL</button>
+<h2 id="tituloCarton">Cartón Jugador 1</h2>
+<div id="carton"></div>
+<button class="boton2" onclick="nuevoJuego()">🔄 Nuevo Juego</button>
+</section>
+<section>
+<h2>Cantar Número</h2>
+<div id="bola">?</div>
+<p id="numeros" style="font-size:13px;color:#555">Números: Ninguno</p>
+<button class="boton" onclick="cantar()">🎱 CANTAR NÚMERO</button>
+<button class="boton2" onclick="revisarBingo()">✅ REVISAR SI GANÉ</button>
+<div id="mensaje" style="font-size:20px;font-weight:bold;margin-top:10px"></div>
+</section>
+<section>
+<h2>Premios</h2>
+<p>Línea = 50 monedas | Bingo completo = 200 monedas<br>1000 monedas = Premio</p>
+<button class="boton" onclick="reclamar()">🎁 RECLAMAR PREMIO</button>
+</section>
+<script>
+let jugador = 1;
+let monedas1 = 0, monedas2 = 0;
+let salidos = [];
+let carton1 = [], carton2 = [];
+let marcados1 = new Set(), marcados2 = new Set();
+function crearCarton(){
+  let nums = [];
+  while(nums.length < 24){
+    let n = Math.floor(Math.random()*75)+1;
+    if(!nums.includes(n)) nums.push(n);
+  }
+  return nums;
+}
+function nuevoJuego(){
+  carton1 = crearCarton();
+  carton2 = crearCarton();
+  salidos = [];
+  marcados1 = new Set(); marcados2 = new Set();
+  document.getElementById('bola').innerHTML = "?";
+  document.getElementById('numeros').innerHTML = "Números: Ninguno";
+  document.getElementById('mensaje').innerHTML = "";
+  dibujar();
+}
+function cambiarJugador(j){
+  jugador = j;
+  document.getElementById('btn1').classList.toggle('botonActivo', j==1);
+  document.getElementById('btn2').classList.toggle('botonActivo', j==2);
+  document.getElementById('tituloCarton').innerHTML = "Cartón Jugador " + j;
+  dibujar();
+}
+function dibujar(){
+  let c = document.getElementById('carton');
+  c.innerHTML = "";
+  let carton = jugador==1 ? carton1 : carton2;
+  let marcados = jugador==1 ? marcados1 : marcados2;
+  let index = 0;
+  for(let i=0;i<25;i++){
+    let div = document.createElement('div');
+    div.className = 'casilla';
+    if(i==12){
+      div.innerHTML = "GRATIS ⭐";
+      div.classList.add('gratis');
+      div.classList.add(jugador==1 ? 'marcado1' : 'marcado2');
+    } else {
+      let n = carton[index]; index++;
+      div.innerHTML = n;
+      if(marcados.has(n)) div.classList.add(jugador==1 ? 'marcado1' : 'marcado2');
+      div.onclick = function(){
+        if(!salidos.includes(n)){ alert("Ese número no ha salido todavía"); return; }
+        if(jugador==1) marcados1.add(n); else marcados2.add(n);
+        dibujar();
+      }
+    }
+    c.appendChild(div);
+  }
+}
+function cantar(){
+  if(salidos.length>=75){ alert("Ya salieron todos"); return; }
+  let n; do{ n = Math.floor(Math.random()*75)+1; } while(salidos.includes(n));
+  salidos.push(n);
+  document.getElementById('bola').innerHTML = n;
+  document.getElementById('numeros').innerHTML = "Números: " + salidos.join(", ");
+}
+function revisarBingo(){
+  let marcados = jugador==1 ? marcados1 : marcados2;
+  let total = marcados.size + 1;
+  let msg = document.getElementById('mensaje');
+  if(total >= 25){
+    if(jugador==1) monedas1+=200; else monedas2+=200;
+    msg.innerHTML = "🎉 ¡BINGO JUGADOR "+jugador+"! +200 monedas";
+    msg.style.color = "green";
+  } else if(total >= 5){
+    msg.innerHTML = "Jugador "+jugador+" llevas "+total+" marcados. ¡Sigue!";
+    msg.style.color = "#e91e63";
+  } else {
+    msg.innerHTML = "Jugador "+jugador+" llevas "+total+" marcados";
+    msg.style.color = "black";
+  }
+  document.getElementById('m1').innerHTML = monedas1;
+  document.getElementById('m2').innerHTML = monedas2;
+}
+function reclamar(){
+  let m = jugador==1 ? monedas1 : monedas2;
+  if(m>=1000){
+    alert("¡Jugador "+jugador+" puede reclamar su premio! Toma captura.");
+    if(jugador==1) monedas1-=1000; else monedas2-=1000;
+  } else {
+    alert("Jugador "+jugador+" tienes "+m+" y necesitas 1000");
+  }
+  document.getElementById('m1').innerHTML = monedas1;
+  document.getElementById('m2').innerHTML = monedas2;
+}
+nuevoJuego();
+cambiarJugador(1);
+</script>
+</body>
+</html>
